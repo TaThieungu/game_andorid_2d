@@ -2,6 +2,8 @@ using System.IO;
 using ForestGuardians;
 using UnityEditor;
 using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.Android;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
@@ -28,6 +30,7 @@ public static class ForestGuardiansProjectBuilder
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel25;
         PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
         PlayerSettings.runInBackground = true;
+        PlayerSettings.forceSingleInstance = false;
         PlayerSettings.resizableWindow = true;
         EditorSettings.enterPlayModeOptionsEnabled = true;
         EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
@@ -50,8 +53,64 @@ public static class ForestGuardiansProjectBuilder
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.filterMode = FilterMode.Bilinear;
             importer.npotScale = TextureImporterNPOTScale.None;
-            importer.maxTextureSize = path.Contains("forest-battlefield") || path.Contains("title-screen") ? 2048 : 1024;
+            importer.maxTextureSize = 4096;
             importer.SaveAndReimport();
+        }
+    }
+
+    [MenuItem("Forest Guardians/Build Android APK")]
+    public static void BuildAndroidApk()
+    {
+        NamedBuildTarget android = NamedBuildTarget.Android;
+        ScriptingImplementation oldBackend = PlayerSettings.GetScriptingBackend(android);
+        AndroidArchitecture oldArchitectures = PlayerSettings.Android.targetArchitectures;
+        AndroidSdkVersions oldTargetSdk = PlayerSettings.Android.targetSdkVersion;
+        bool oldBundle = EditorUserBuildSettings.buildAppBundle;
+        bool oldKeystore = PlayerSettings.Android.useCustomKeystore;
+        string oldSdk = AndroidExternalToolsSettings.sdkRootPath;
+        string oldNdk = AndroidExternalToolsSettings.ndkRootPath;
+        string oldJdk = AndroidExternalToolsSettings.jdkRootPath;
+        try
+        {
+            string sdk = System.Environment.GetEnvironmentVariable("ANDROID_HOME");
+            string jdk = System.Environment.GetEnvironmentVariable("JAVA_HOME");
+            if (!Directory.Exists(sdk) || !Directory.Exists(jdk))
+                throw new BuildFailedException("ANDROID_HOME and JAVA_HOME must point to installed Android SDK and JDK 17.");
+            AndroidExternalToolsSettings.sdkRootPath = sdk;
+            AndroidExternalToolsSettings.ndkRootPath = System.Environment.GetEnvironmentVariable("ANDROID_NDK_HOME")
+                ?? Path.Combine(sdk, "ndk/27.2.12479018");
+            AndroidExternalToolsSettings.jdkRootPath = jdk;
+            BuildProjectScene();
+            PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.X86_64;
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel35;
+            PlayerSettings.Android.useCustomKeystore = false;
+            EditorUserBuildSettings.buildAppBundle = false;
+            const string output = "Builds/Android/ForestGuardians.apk";
+            Directory.CreateDirectory("Builds/Android");
+            BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { "Assets/Scenes/Main.unity" },
+                locationPathName = output,
+                target = BuildTarget.Android,
+                options = BuildOptions.None
+            });
+            if (report.summary.result != BuildResult.Succeeded)
+                throw new BuildFailedException("Android APK build failed: " + report.summary.result);
+            Debug.Log("FOREST_GUARDIANS_ANDROID_BUILD_COMPLETE: " + Path.GetFullPath(output));
+        }
+        finally
+        {
+            PlayerSettings.SetScriptingBackend(android, oldBackend);
+            PlayerSettings.Android.targetArchitectures = oldArchitectures;
+            PlayerSettings.Android.targetSdkVersion = oldTargetSdk;
+            PlayerSettings.Android.useCustomKeystore = oldKeystore;
+            EditorUserBuildSettings.buildAppBundle = oldBundle;
+            // Keep newly configured tools if the previous bundled installation was missing.
+            if (Directory.Exists(oldSdk)) AndroidExternalToolsSettings.sdkRootPath = oldSdk;
+            if (Directory.Exists(oldNdk)) AndroidExternalToolsSettings.ndkRootPath = oldNdk;
+            if (Directory.Exists(oldJdk)) AndroidExternalToolsSettings.jdkRootPath = oldJdk;
+            AssetDatabase.SaveAssets();
         }
     }
 

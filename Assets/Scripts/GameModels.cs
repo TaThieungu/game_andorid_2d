@@ -3,9 +3,9 @@ using UnityEngine;
 
 namespace ForestGuardians
 {
-    public enum GuardianType { EnergyFlower, PoisonMushroom, SoulStone, WindOwl }
+    public enum GuardianType { EnergyFlower, PoisonMushroom, WindOwl, SoulStone, Vine, ThunderFlower }
     public enum EnemyType { Miner, Chainsaw, Shield, Laser, DrillBoss, Drone }
-    public enum MatchState { MainMenu, LevelSelect, Playing, Paused, Victory, Defeat }
+    public enum MatchState { MainMenu, Loading, LevelSelect, Playing, Paused, Settings, Reward, Victory, Defeat }
 
     [Serializable]
     public sealed class GuardianUnit
@@ -18,6 +18,7 @@ namespace ForestGuardians
         public float cooldown;
         public float animationTime;
         public float flashTime;
+        public float hitTime;
         public Rect rect;
     }
 
@@ -36,13 +37,18 @@ namespace ForestGuardians
         public float burrowTimer;
         public float animationTime;
         public float hitFlash;
+        public float actionTime;
         public bool burrowed;
+        public bool moving;
+        public bool blocked;
+        public bool warningPlayed;
         public Rect rect;
     }
 
     [Serializable]
     public sealed class ProjectileUnit
     {
+        public GuardianType sourceType;
         public int row;
         public float x;
         public float y;
@@ -76,5 +82,29 @@ namespace ForestGuardians
             this.row = row;
             this.type = type;
         }
+    }
+
+    [Serializable]
+    public sealed class LaserBeam
+    {
+        public EnemyUnit source;
+        public GuardianUnit target;
+        public Vector2 origin;
+        public float targetX;
+        public float age;
+        public float travelTime;
+        public bool hit;
+        public const float Speed = 320f;
+        public const float Afterglow = .3f;
+    }
+
+    [Serializable]
+    public sealed class ImpactEffect
+    {
+        public Vector2 position;
+        public float age;
+        public float duration;
+        public float radius;
+        public Color color;
     }
 }

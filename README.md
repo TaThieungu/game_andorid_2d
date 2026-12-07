@@ -21,6 +21,7 @@ Prototype tower-defense 2D dành cho Android, chuyển từ bản HTML sang Unit
 - Thắng màn 1 mở khóa Cú Gió và màn 2.
 - Màn 2 - Đầm Sương: thêm robot Khiên, số lượng địch tăng và mở khóa Đá Linh Hồn khi chiến thắng.
 - Màn 3 - Trái Tim Elaria: sử dụng đủ bốn Vệ Binh, xuất hiện toàn bộ robot và Boss Mũi Khoan.
+- Robot Laser ở màn 3 chỉ xuất hiện từ nửa sau đợt 2; đợt đầu dành thời gian cho người chơi dựng hàng thủ.
 - Mỗi màn có ba đợt; tiến trình mở khóa được lưu bằng PlayerPrefs.
 
 ## Cơ chế đã triển khai
